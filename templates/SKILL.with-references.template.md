@@ -1,22 +1,29 @@
 ---
-name: zach-skill-name
-description: State precisely what the skill does, when it should be used, and what bundled references should be consulted.
+name: skill-name
+description: State precisely what the skill does, when to use it, and which bundled references to consult.
 ---
 
 # Skill Title
 
-Use this skill when the task requires a repeatable Zach workflow plus a small amount of domain reference material.
+Use this skill when the task requires a repeatable workflow backed by focused domain references.
 
 ## Scope
 
+Use this skill when:
+
 - Define the target task class.
-- State the expected environment or prerequisites.
+- State the required environment or prerequisites.
 - State which details live in `references/`.
+
+Not for:
+
+- State adjacent tasks that belong to other skills or workflows.
+- State explicit non-goals and boundaries.
 
 ## Inputs
 
 | Variable | Meaning |
-|---|---|
+| --- | --- |
 | `INPUT_NAME` | Explain the required input |
 
 ## Workflow
@@ -37,11 +44,15 @@ Use this skill when the task requires a repeatable Zach workflow plus a small am
 
 ## References
 
-- `references/domain.md`: Explain when this file should be read.
+- `references/domain.md`: Explain when to read this file.
 
 ## Rules
 
-- Keep the main skill concise.
+- Keep `SKILL.md` concise.
 - Move long schemas, policies, or examples into `references/`.
 - Do not duplicate large blocks between `SKILL.md` and `references/`.
-- Do not embed secrets or machine-specific credentials.
+- Never embed secrets, tokens, or machine-specific user paths.
+
+## Verification
+
+- State the minimum non-destructive checks to run before completion.

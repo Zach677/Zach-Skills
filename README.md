@@ -1,89 +1,105 @@
-# Personal Zach Skills Repository
+# Zach-Skills
 
-This repository stores personal Codex skills in a scalable directory layout.
+Personal AI agent skills repository for Claude Code, Codex, Antigravity, and compatible agents.
 
 ## Layout
 
 ```text
 Zach-Skills/
 ├── README.md
+├── AGENTS.md
+├── .agents/skills/                     # flat symlinks for Codex-compatible agents
+├── .claude/skills/                     # flat symlinks for Claude Code
+├── .githooks/
+│   └── pre-commit                      # invokes scripts/validate_repo.py
+├── .github/workflows/
+│   └── validate.yml                    # CI validation and unit tests
+├── scripts/
+│   └── validate_repo.py                # repository integrity validator (stdlib only)
+├── tests/
+│   └── test_validate_repo.py           # validator unit tests
 ├── skills/
-│   └── <domain>/                  # automation, publishing, ...
+│   └── <domain>/                       # stable bucket: content, automation, research, ...
 │       └── <skill-name>/
-│           ├── SKILL.md           # required
-│           └── agents/ evals/ references/ scripts/ templates/ tests/   # optional
+│           ├── SKILL.md                # required
+│           └── references/ scripts/ templates/ tests/ assets/   # optional
 └── templates/
     ├── SKILL.template.md
     └── SKILL.with-references.template.md
 ```
 
-This tree shows the shape only. The authoritative skill inventory is the
-[Skills](#skills) table below, which the pre-commit hook enforces.
+This tree shows structure only. The [Skills](#skills) table below is the authoritative inventory, enforced bidirectionally by `scripts/validate_repo.py`.
 
 ## Conventions
 
-- Place real skills only under `skills/`.
-- Group skills by a stable domain such as `infrastructure`, `writing`, `research`, `automation`, or `content`.
-- Each skill should live in its own directory and contain a single required `SKILL.md` file plus optional `agents/`, `evals/`, `references/`, `scripts/`, `templates/`, or `assets/` subdirectories.
-- Keep the top-level `templates/` directory for reusable skill skeletons only. Files in that directory are not treated as active skills.
-- Avoid storing credentials, tokens, or machine-specific secrets in skill files.
-- Prefer one skill per directory, even when the first version is only a single `SKILL.md`.
-- Use domain folders only as stable classification buckets; do not encode transient project names into the domain level.
-- Use the `zach-` prefix for Zach-authored skills.
+- Store active skills only under `skills/<domain>/<skill-name>/SKILL.md`.
+- Name skill directories and frontmatter `name` fields in lowercase kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`). Do not add an author prefix unless the skill name requires it.
+- Group skills under stable domain buckets such as `content`, `automation`, `research`, `writing`, or `infrastructure`. Do not use transient project names as domains.
+- Keep one skill per directory with a required `SKILL.md` file and valid YAML frontmatter (`name` matching the directory name, plus a non-empty `description`).
+- Use optional `references/`, `scripts/`, `templates/`, `tests/`, and `assets/` subdirectories only when they add clear value.
+- Keep `templates/` for reusable skill skeletons only; files there are not active skills.
+- Never commit secrets, API tokens, or hardcoded machine-specific user paths.
+- Remove empty leftover directories under `skills/` when deleting or refactoring skills.
 
 ## Skills
 
-### Automation
+### Content
 
-> Agent maintenance, repeated repository operations, and durable workflow automation.
+> Product showcase media, launch demos, and visual communication workflows.
 
 | Skill | Purpose |
 | ----- | ------- |
-| [`zach-absorb-reference`](skills/automation/zach-absorb-reference/SKILL.md) | Audit and absorb a reference project's strengths as trigger-based rules instead of pre-created scaffolding |
-| [`zach-codex-retrospective`](skills/automation/zach-codex-retrospective/SKILL.md) | Review recent Codex collaboration history and propose minimal AGENTS.md or tiny skill updates |
-| [`zach-museamp-import`](skills/automation/zach-museamp-import/SKILL.md) | Prepare MuseAmp-ready local music import folders |
-| [`zach-oss-governance-bootstrap`](skills/automation/zach-oss-governance-bootstrap/SKILL.md) | Bootstrap Ghostty-style open-source contribution governance for GitHub repos |
+| [`product-promo-video`](skills/content/product-promo-video/SKILL.md) | Build product launch and demo videos for macOS, iOS, and Web apps using 1:1 Editorial UI Twins or real captures, synthesized audio, and visual QA gates |
 
-## Agent Integration
+## Agent Integration and Exposure
 
-Skills are loaded by Codex-compatible agents (`.agents/`) and Claude Code (`.claude/`) via **flat symlinks** directly under their respective `skills/` directories. Each agent expects skills at exactly one level deep: `.agents/skills/<skill-name>/SKILL.md` or `.claude/skills/<skill-name>/SKILL.md`.
+Repo-local discovery uses **flat symlinks** directly inside `.agents/skills/` and `.claude/skills/`. Agents expect each skill one level deep:
 
 ```text
-.agents/skills/
-└── <skill-name> -> ../../skills/<domain>/<skill-name>   ← flat symlink
-.claude/skills/
-└── <skill-name> -> ../../skills/<domain>/<skill-name>   ← flat symlink
+.agents/skills/<skill-name> -> ../../skills/<domain>/<skill-name>
+.claude/skills/<skill-name> -> ../../skills/<domain>/<skill-name>
 ```
 
-> Do **not** symlink the entire `skills/` directory — agents will not discover nested subdirectories.
+Do not symlink the entire `skills/` directory; agents do not recurse across domain buckets.
 
-## Adding a New Skill
+Machine-global exposure (linking skills into a personal control plane or user-level agent home directories) is managed outside this public repository.
 
-1. Create a new directory under `skills/<domain>/<skill-name>/`.
-2. Copy `templates/SKILL.template.md` into that directory as `SKILL.md`.
-3. Fill in the frontmatter and keep the body concise.
-4. Add optional `evals/`, `references/`, `scripts/`, `templates/`, or `assets/` only when they materially improve reuse. Start evals with two or three realistic prompts in `evals/evals.json`.
-5. Add an entry to the skill table in this README (the `Layout` tree is generic and needs no edit).
-6. Create flat symlinks in both `.agents/skills/` and `.claude/skills/`:
+## Adding a Skill
+
+1. Create `skills/<domain>/<skill-name>/`.
+2. Copy `templates/SKILL.template.md` or `templates/SKILL.with-references.template.md` to `skills/<domain>/<skill-name>/SKILL.md`.
+3. Fill in the YAML frontmatter (`name` must match `<skill-name>`) and concise instructions. Quote `description` or use a YAML block scalar (`>-`, `|`) if it contains `: `.
+4. Add optional `references/`, `scripts/`, `templates/`, `tests/`, or `assets/` directories only when needed.
+5. Add the skill row to the [Skills](#skills) table in `README.md`.
+6. Create both flat symlinks:
    ```bash
-   ln -sf ../../skills/<domain>/<skill-name> .agents/skills/<skill-name>
-   ln -sf ../../skills/<domain>/<skill-name> .claude/skills/<skill-name>
+   ln -s ../../skills/<domain>/<skill-name> .agents/skills/<skill-name>
+   ln -s ../../skills/<domain>/<skill-name> .claude/skills/<skill-name>
    ```
+7. Run `python3 scripts/validate_repo.py`.
 
-## Naming Guidance
+## Removing a Skill
 
-- Directory names should use lowercase kebab-case.
-- Skill `name` values should be stable and descriptive.
-- Prefer names that state both target and action, such as `zach-museamp-import` or `zach-article-publish-checklist`.
+1. Delete `skills/<domain>/<skill-name>/`, and remove `skills/<domain>/` if it is now empty.
+2. Remove `.agents/skills/<skill-name>` and `.claude/skills/<skill-name>`.
+3. Remove the skill row from the [Skills](#skills) table in `README.md`.
+4. Run `python3 scripts/validate_repo.py`.
 
-## Repository Hooks
+## Verification and Repository Hooks
 
-A pre-commit hook in `.githooks/pre-commit` enforces the rules above: every skill under `skills/<domain>/<name>/SKILL.md` must have a README entry and matching flat symlinks under `.agents/skills/` and `.claude/skills/`. Orphan symlinks fail the hook too.
+Run the validator and its unit tests locally with Python 3.11+ (stdlib only):
 
-Enable it once per clone:
+```bash
+python3 scripts/validate_repo.py
+python3 -m unittest discover -s tests -v
+```
+
+`scripts/validate_repo.py` checks skill directory depth, empty directories, YAML frontmatter syntax, bidirectional `README.md` inventory sync, bidirectional flat symlinks, hardcoded machine user paths, and any per-skill `tests/test_*.py` suites.
+
+Enable the repository pre-commit hook once per clone:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-If you must bypass it for a non-skill commit, use `git commit --no-verify`.
+GitHub Actions (`.github/workflows/validate.yml`) runs both validation and unit tests on every push to `main` and every pull request.
