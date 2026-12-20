@@ -18,7 +18,7 @@ Add deterministic, low-maintenance agent guardrails to any repository without im
 1. **Multi-scope `AGENTS.md` routing with byte budgets**: Scan root `AGENTS.md` and nested `**/AGENTS.md` (ignoring `CLAUDE.md` symlinks). Warn at `90%` (`agents_warn_ratio`) and hard-fail above the ceiling (default `16 KB`, overridable per file in `docs.agents_budgets`). When over budget, **relocate** content into a child `AGENTS.md`, `README.md`, or `docs/`—never compress full sentences into unreadable fragments.
 2. **One decisions index with explicit status words**: Use `docs/decisions.md` (template in `templates/decisions.md`) with `Decided`, `Default`, `Open`, and `Not verified`, splitting into `docs/decisions/<domain>.md` once a topic grows. If the repository already maintains an established ADR/notes system (such as `.agents/notes/`), keep it and leave `"require_decisions": false`.
 3. **Declarative `import_boundaries`**: Turn architectural prose rules into hard gates in `.harness-ratchet.json` (comment-only lines `//` and `#` are ignored automatically):
-   - Pure Swift core packages (`Packages/Core/Sources/**/*.swift`): forbid `^\s*import\s+(UIKit|SwiftUI|AppKit)\b`.
+   - Pure Swift core packages (`Packages/Core/Sources/**/*.swift`): forbid `(?:^|;)\s*(?:@[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?import\s+(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?(?:UIKit|SwiftUI|AppKit)\b`.
    - Frontend/browser code (`web/src/**/*.ts`, `web/src/**/*.tsx`): forbid `node:` runtime builtins or server internals.
    - Edge workers (`Server/**/*.js`): forbid forbidden cross-module imports or `node:` imports.
 4. **Dual-threshold monotonic ratchet, not blind rewrites**:

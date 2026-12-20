@@ -258,6 +258,47 @@ class CheckHarnessTests(unittest.TestCase):
         self.assertTrue(any("Leaky.swift:2" in e and "core-no-ui" in e for e in result["errors"]))
         self.assertTrue(any("DeepLeaky.swift:1" in e and "core-no-ui" in e for e in result["errors"]))
 
+    def test_v2_edge_hardening_titled_links_missing_extra_generated_boundary_and_basename(self) -> None:
+        self._write(
+            "AGENTS.md",
+            '# Map\n- [titled broken](docs/gone.md "Old Title")\n',
+        )
+        self._write(
+            ".harness-ratchet.json",
+            json.dumps(
+                {
+                    "docs": {"extra_checked_docs": ["docs/missing-extra.md"]},
+                    "import_boundaries": [
+                        {
+                            "name": "core-no-ui",
+                            "include_globs": ["Packages/Core/Sources/**/*.swift"],
+                            "forbid_patterns": [
+                                r"(?:^|;)\s*(?:@[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?import\s+(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?(?:UIKit|SwiftUI|AppKit)\b"
+                            ],
+                            "reason": "Keep Core UI-free",
+                        }
+                    ],
+                }
+            ),
+        )
+        # @generated must NOT bypass import_boundaries, and Swift 6 forms must be caught.
+        self._write(
+            "Packages/Core/Sources/Gen.swift",
+            "// @generated\n@preconcurrency internal import class UIKit.UIView\nlet a = 1; import SwiftUI\n",
+        )
+        # Suffix match like foo_check_harness.py must NOT bypass banned inline ignore check.
+        self._write("scripts/foo_check_harness.py", "# ratchet-ignore\nx = 1\n")
+        self._git_init_add_all()
+
+        result = check_harness.run_checks(self.root)
+        self.assertFalse(result["ok"])
+        errs = "\n".join(result["errors"])
+        self.assertIn("docs/gone.md", errs)
+        self.assertIn("docs/missing-extra.md", errs)
+        self.assertIn("Gen.swift:2", errs)
+        self.assertIn("Gen.swift:3", errs)
+        self.assertIn("foo_check_harness.py:1", errs)
+
     def test_cli_init_ratchet_and_json_output(self) -> None:
         self._write("src/large.swift", "// line\n" * 1050)
         self._git_init_add_all()
