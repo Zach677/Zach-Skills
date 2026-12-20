@@ -191,6 +191,73 @@ class CheckHarnessTests(unittest.TestCase):
         self.assertEqual(result["scanned_prod_files"], 1)
         self.assertTrue(any("src/new_untracked.swift" in e for e in result["errors"]))
 
+    def test_nested_agents_md_and_per_file_90_percent_budget(self) -> None:
+        self._write("AGENTS.md", "# Root\n")
+        self._write("docs/AGENTS.md", "a" * 920 + "\n")
+        self._write(
+            ".harness-ratchet.json",
+            json.dumps(
+                {
+                    "docs": {
+                        "scan_nested_agents_md": True,
+                        "agents_warn_ratio": 0.9,
+                        "agents_budgets": {"docs/AGENTS.md": 1000},
+                    }
+                }
+            ),
+        )
+        self._git_init_add_all()
+
+        warn_res = check_harness.run_checks(self.root)
+        self.assertTrue(warn_res["ok"], warn_res["errors"])
+        self.assertEqual(warn_res["scanned_agents_docs"], 2)
+        self.assertTrue(
+            any("docs/AGENTS.md" in w and "reached soft budget" in w for w in warn_res["warnings"]),
+            warn_res["warnings"],
+        )
+
+        # Exceeding per-file hard override must fail with relocate advice.
+        self._write("docs/AGENTS.md", "a" * 1050 + "\n")
+        fail_res = check_harness.run_checks(self.root)
+        self.assertFalse(fail_res["ok"])
+        self.assertTrue(
+            any("docs/AGENTS.md" in e and "relocate details" in e for e in fail_res["errors"]),
+            fail_res["errors"],
+        )
+
+    def test_import_boundaries_enforces_globs_and_skips_comments(self) -> None:
+        self._write(
+            ".harness-ratchet.json",
+            json.dumps(
+                {
+                    "import_boundaries": [
+                        {
+                            "name": "core-no-ui",
+                            "include_globs": ["Packages/Core/Sources/**/*.swift"],
+                            "exclude_globs": ["Packages/Core/Sources/Bridge/*.swift"],
+                            "forbid_patterns": [r"^\s*import\s+(UIKit|SwiftUI|AppKit)\b"],
+                            "reason": "Keep Core UI-free",
+                        }
+                    ]
+                }
+            ),
+        )
+        # Comment-only mention and excluded bridge file must pass.
+        self._write("Packages/Core/Sources/Clean.swift", "// Do not import UIKit here\nimport Foundation\n")
+        self._write("Packages/Core/Sources/Bridge/Adapter.swift", "import UIKit\n")
+        # Direct root file under ** (zero intermediate dirs) with forbidden import must fail.
+        self._write("Packages/Core/Sources/Leaky.swift", "import Foundation\nimport UIKit\n")
+        # Nested file with forbidden import must also fail.
+        self._write("Packages/Core/Sources/Core/DeepLeaky.swift", "import SwiftUI\n")
+        self._git_init_add_all()
+
+        result = check_harness.run_checks(self.root)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["boundary_rules"], 1)
+        self.assertEqual(len(result["errors"]), 2, result["errors"])
+        self.assertTrue(any("Leaky.swift:2" in e and "core-no-ui" in e for e in result["errors"]))
+        self.assertTrue(any("DeepLeaky.swift:1" in e and "core-no-ui" in e for e in result["errors"]))
+
     def test_cli_init_ratchet_and_json_output(self) -> None:
         self._write("src/large.swift", "// line\n" * 1050)
         self._git_init_add_all()
