@@ -51,6 +51,14 @@ This tree shows structure only. The [Skills](#skills) table below is the authori
 | ----- | ------- |
 | [`product-promo-video`](skills/content/product-promo-video/SKILL.md) | Build product launch and demo videos for macOS, iOS, and Web apps using 1:1 Editorial UI Twins or real captures, synthesized audio, and visual QA gates |
 
+### Infrastructure
+
+> Cross-language repository governance, guardrails, and agent-native engineering harnesses.
+
+| Skill | Purpose |
+| ----- | ------- |
+| [`repo-harness`](skills/infrastructure/repo-harness/SKILL.md) | Overlay or retrofit language-agnostic agent-native guardrails (lean `AGENTS.md` map, `docs/decisions.md` index, Python 3.9 monotonic file-size ratchet) onto any new or existing repo |
+
 ## Agent Integration and Exposure
 
 Repo-local discovery uses **flat symlinks** directly inside `.agents/skills/` and `.claude/skills/`. Agents expect each skill one level deep:
